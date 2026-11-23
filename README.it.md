@@ -69,7 +69,7 @@ esplicitamente.
 
 | Area | Tecnologie e versioni correnti |
 | --- | --- |
-| Runtime | PHP `8.5`; Nginx incluso |
+| Runtime | PHP `8.5.13` con Nginx `1.30.7` |
 | Backend | Laravel `13.32.0`; Inertia Laravel `3.3.4` |
 | Autenticazione | Fortify `1.39.0`; Socialite `5.31.0`; provider Google `4.1.0`; OAuth ORCID custom e OTP email; Laravel Passkeys JS `0.2.0` |
 | Asincrono e realtime | Horizon `5.49.0`; Reverb `1.11.1`; Echo ed Echo React `2.5.0`; Pusher JS `8.6.0`; Redis `alpine` (tag floating) |
@@ -80,7 +80,7 @@ esplicitamente.
 | Mappe e grafici | MapLibre GL `5.24.0`; Chart.js `4.5.1`; GeoServer `3.0.1` |
 | Elaborazione OGC | pygeoapi remoto / OGC API - Processes; endpoint configurato con `OGC_PROCESSES_BASE_URL`; versione upstream gestita esternamente |
 | Persistenza | MariaDB `latest`; Redis `alpine` (tag floating) |
-| Build | Vite `8.3.0`; Inertia Vite `3.7.1`; React Compiler `1.0.0`; Bun `1.4.2` nelle immagini sviluppo/staging e nella CI; Node `latest` nelle immagini sviluppo/staging |
+| Build | Vite `8.3.0`; Inertia Vite `3.7.1`; React Compiler `1.0.0`; Bun `1.4.5` nelle immagini sviluppo/staging e nella CI; Node `latest` nelle immagini sviluppo/staging |
 | Container e CI | Docker Compose; GitLab CI; Docker CLI `29`; Composer `2`; immagine di deploy Alpine `3.24` |
 | Solo sviluppo | Dev server Vite; phpMyAdmin `latest`; Mailpit `latest` |
 

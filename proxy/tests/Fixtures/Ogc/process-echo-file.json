@@ -1,0 +1,228 @@
+{
+  "id": "echo_file",
+  "title": "Extended Process echoing input files",
+  "description": "Testable process echoing input files.",
+  "version": "1.0.0",
+  "jobControlOptions": [
+    "sync-execute",
+    "async-execute"
+  ],
+  "outputTransmission": [
+    "value"
+  ],
+  "inputs": {
+    "zipFile": {
+      "title": "File ZIP",
+      "description": "File compresso con formato ZIP",
+      "schema": {
+        "type": "string",
+        "contentEncoding": "binary",
+        "contentMediaType": "application/zip"
+      },
+      "maxOccurs": 1
+    },
+    "set_of_shapeFile": {
+      "title": "Common file defining a shapefile",
+      "description": "Set of files forming a shapefile. Requires .shp, .shx and .dbf; other listed files (list is not complete) are optional",
+      "schema": {
+        "type": "object",
+        "required": [
+          "shp",
+          "shx",
+          "dbf"
+        ],
+        "properties": {
+          "shp": {
+            "title": "Geometry file (.shp)",
+            "type": "string",
+            "contentEncoding": "binary",
+            "contentMediaType": "application/vnd.shp"
+          },
+          "shx": {
+            "title": "Geometry index file (.shx)",
+            "type": "string",
+            "contentEncoding": "binary",
+            "contentMediaType": "application/vnd.shx"
+          },
+          "dbf": {
+            "title": "Attribute table (.dbf)",
+            "type": "string",
+            "contentEncoding": "binary",
+            "contentMediaType": "application/vnd.dbf"
+          },
+          "prj": {
+            "title": "Coordinate reference system (.prj)",
+            "type": "string",
+            "contentEncoding": "binary",
+            "contentMediaType": "text/plain"
+          },
+          "cpg": {
+            "title": "Character encoding declaration (.cpg)",
+            "type": "string",
+            "contentEncoding": "binary",
+            "contentMediaType": "text/plain"
+          },
+          "shpXml": {
+            "title": "Metadata file (.shp.xml)",
+            "type": "string",
+            "contentEncoding": "binary",
+            "contentMediaType": "application/xml"
+          },
+          "sbn": {
+            "title": "Spatial index (.sbn)",
+            "type": "string",
+            "contentEncoding": "binary",
+            "contentMediaType": "application/octet-stream"
+          },
+          "sbx": {
+            "title": "Spatial index (.sbx)",
+            "type": "string",
+            "contentEncoding": "binary",
+            "contentMediaType": "application/octet-stream"
+          }
+        },
+        "additionalProperties": false
+      },
+      "maxOccurs": 1
+    },
+    "geoTiffFile": {
+      "title": "File GeoTIFF",
+      "description": "File con formato GeoTIFF",
+      "schema": {
+        "type": "string",
+        "contentEncoding": "binary",
+        "contentMediaType": "image/tiff; application=geotiff"
+      },
+      "maxOccurs": 1
+    }
+  },
+  "outputs": {
+    "zipFile": {
+      "title": "File ZIP",
+      "description": "File compresso con formato ZIP",
+      "schema": {
+        "type": "string",
+        "contentEncoding": "binary",
+        "contentMediaType": "application/zip"
+      }
+    },
+    "set_of_shapeFile": {
+      "title": "Common file defining a shapefile",
+      "description": "Set of files forming a shapefile. Requires .shp, .shx and .dbf; other listed files (list is not complete) are optional",
+      "schema": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "shp",
+              "shx",
+              "dbf"
+            ],
+            "properties": {
+              "shp": {
+                "title": "Geometry file (.shp)",
+                "type": "string",
+                "contentEncoding": "base64",
+                "contentMediaType": "application/vnd.shp"
+              },
+              "shx": {
+                "title": "Geometry index file (.shx)",
+                "type": "string",
+                "contentEncoding": "base64",
+                "contentMediaType": "application/vnd.shx"
+              },
+              "dbf": {
+                "title": "Attribute table (.dbf)",
+                "type": "string",
+                "contentEncoding": "base64",
+                "contentMediaType": "application/vnd.dbf"
+              },
+              "prj": {
+                "title": "Coordinate reference system (.prj)",
+                "type": "string",
+                "contentEncoding": "base64",
+                "contentMediaType": "text/plain"
+              },
+              "cpg": {
+                "title": "Character encoding declaration (.cpg)",
+                "type": "string",
+                "contentEncoding": "base64",
+                "contentMediaType": "text/plain"
+              },
+              "shpXml": {
+                "title": "Metadata file (.shp.xml)",
+                "type": "string",
+                "contentEncoding": "base64",
+                "contentMediaType": "application/xml"
+              },
+              "sbn": {
+                "title": "Spatial index (.sbn)",
+                "type": "string",
+                "contentEncoding": "base64",
+                "contentMediaType": "application/octet-stream"
+              },
+              "sbx": {
+                "title": "Spatial index (.sbx)",
+                "type": "string",
+                "contentEncoding": "base64",
+                "contentMediaType": "application/octet-stream"
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "string",
+            "contentEncoding": "binary",
+            "contentMediaType": "application/zip"
+          }
+        ]
+      }
+    },
+    "geoTiffFile": {
+      "title": "File GeoTIFF",
+      "description": "File con formato GeoTIFF",
+      "schema": {
+        "type": "string",
+        "contentEncoding": "binary",
+        "contentMediaType": "image/tiff; application=geotiff"
+      }
+    }
+  },
+  "links": [
+    {
+      "type": "application/json",
+      "rel": "self",
+      "href": "https://voice.pi.ingv.it/geoinquire/processes/echo_file?f=json",
+      "title": "Process description as JSON",
+      "hreflang": "it-IT"
+    },
+    {
+      "type": "text/html",
+      "rel": "alternate",
+      "href": "https://voice.pi.ingv.it/geoinquire/processes/echo_file?f=html",
+      "title": "Process description as HTML",
+      "hreflang": "it-IT"
+    },
+    {
+      "type": "text/html",
+      "rel": "http://www.opengis.net/def/rel/ogc/1.0/job-list",
+      "href": "https://voice.pi.ingv.it/geoinquire/jobs?f=html",
+      "title": "Jobs list as HTML",
+      "hreflang": "it-IT"
+    },
+    {
+      "type": "application/json",
+      "rel": "http://www.opengis.net/def/rel/ogc/1.0/job-list",
+      "href": "https://voice.pi.ingv.it/geoinquire/jobs?f=json",
+      "title": "Jobs list as JSON",
+      "hreflang": "it-IT"
+    },
+    {
+      "type": "application/json",
+      "rel": "http://www.opengis.net/def/rel/ogc/1.0/execute",
+      "href": "https://voice.pi.ingv.it/geoinquire/processes/echo_file/execution?f=json",
+      "title": "Execution for this process as JSON",
+      "hreflang": "it-IT"
+    }
+  ]
+}

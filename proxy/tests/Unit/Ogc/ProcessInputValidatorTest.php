@@ -389,3 +389,72 @@ test('it requires the sum of pybox particle fractions to be below one', function
     expect($atLimit)->toHaveKey('inputs.multiple_values')
         ->and($belowLimit)->not->toHaveKey('inputs.multiple_values');
 });
+
+test('it validates file inputs by their uploaded, inline or referenced content', function (array $inputs) {
+    $errors = app(ProcessInputValidator::class)->errors(
+        normalizedOgcFields('process-echo-file'),
+        $inputs,
+    );
+
+    expect($errors)->toBe([]);
+})->with([
+    'uploaded zip' => [[
+        'zipFile' => ['value' => 'UEsDBA==', 'mediaType' => 'application/zip', 'encoding' => 'base64'],
+    ]],
+    'inline zip' => [[
+        'zipFile' => ['value' => 'UEsDBA==', 'mediaType' => 'application/zip'],
+    ]],
+    'referenced zip' => [[
+        'zipFile' => ['href' => 'https://example.test/input.zip', 'type' => 'application/zip'],
+    ]],
+    'uploaded and inline shapefile parts' => [[
+        'set_of_shapeFile' => ['value' => [
+            'shp' => ['value' => 'c2hw', 'mediaType' => 'application/vnd.shp', 'encoding' => 'base64'],
+            'shx' => ['value' => 'c2h4', 'mediaType' => 'application/vnd.shx'],
+            'dbf' => ['value' => 'ZGJm', 'mediaType' => 'application/vnd.dbf', 'encoding' => 'base64'],
+        ]],
+    ]],
+]);
+
+test('it reports invalid file input content at the file input path', function (array $inputs, string $path, string $message) {
+    $errors = app(ProcessInputValidator::class)->errors(
+        normalizedOgcFields('process-echo-file'),
+        $inputs,
+    );
+
+    expect($errors)->toBe([$path => $message]);
+})->with([
+    'non string content' => [
+        ['zipFile' => ['value' => 42, 'encoding' => 'base64']],
+        'inputs.zipFile',
+        'This input must be a string.',
+    ],
+    'reference without an address' => [
+        ['zipFile' => ['href' => null]],
+        'inputs.zipFile',
+        'This input is required.',
+    ],
+    'reference with a non string address' => [
+        ['zipFile' => ['href' => ['https://example.test/input.zip']]],
+        'inputs.zipFile',
+        'This input must be a string.',
+    ],
+    'reference nested in an object' => [
+        ['set_of_shapeFile' => ['value' => [
+            'shp' => ['href' => 'https://example.test/input.shp'],
+            'shx' => ['value' => 'c2h4'],
+            'dbf' => ['value' => 'ZGJm'],
+        ]]],
+        'inputs.set_of_shapeFile.value.shp',
+        'This input must be uploaded or entered inline.',
+    ],
+    'nested non string content' => [
+        ['set_of_shapeFile' => ['value' => [
+            'shp' => ['value' => 42],
+            'shx' => ['value' => 'c2h4'],
+            'dbf' => ['value' => 'ZGJm'],
+        ]]],
+        'inputs.set_of_shapeFile.value.shp',
+        'This input must be a string.',
+    ],
+]);

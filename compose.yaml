@@ -6,8 +6,8 @@ x-laravel-build: &laravel-build
   target: runtime
   pull: true
   args:
-    PHP_IMAGE_TAG: ${PHP_IMAGE_TAG:-8.5-fpm-nginx}
-    BUN_IMAGE_TAG: ${BUN_IMAGE_TAG:-1.4.2}
+    PHP_IMAGE_TAG: ${PHP_IMAGE_TAG:-8.5.13-fpm-nginx-v5.2.1}
+    BUN_IMAGE_TAG: ${BUN_IMAGE_TAG:-1.4.5}
     NODE_IMAGE_TAG: ${NODE_IMAGE_TAG:-latest}
     VITE_APP_NAME: ${VITE_APP_NAME:-Pygeoapi Proxy}
     VITE_REVERB_APP_KEY: ${REVERB_APP_KEY:-local-reverb-key}

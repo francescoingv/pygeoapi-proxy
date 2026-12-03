@@ -381,6 +381,133 @@ describe('OGC Ajv validation', () => {
         expect(valid).toEqual({});
     });
 
+    test('validates uploaded, inline and top-level referenced file inputs by their content', () => {
+        const { schema, fields } = echoFileValidationData();
+
+        expect(
+            validateOgcInputs({
+                schema,
+                fields,
+                inputs: {
+                    zipFile: uploadedFormValue(
+                        'test_in.zip',
+                        'application/zip',
+                    ),
+                    set_of_shapeFile: {
+                        shp: uploadedFormValue(
+                            'roads.shp',
+                            'application/vnd.shp',
+                        ),
+                        shx: uploadedFormValue(
+                            'roads.shx',
+                            'application/vnd.shx',
+                        ),
+                        dbf: {
+                            value: 'ZGJm',
+                            mediaType: 'application/vnd.dbf',
+                        },
+                    },
+                    geoTiffFile: {
+                        href: 'https://example.test/dem.tif',
+                        type: 'image/tiff; application=geotiff',
+                    },
+                },
+                translate: t,
+            }),
+        ).toEqual({});
+    });
+
+    test('accepts a reference for a required top-level file input without validating its content', () => {
+        const fields: Record<string, OgcNormalizedField> = {
+            data: {
+                name: 'data',
+                title: 'Data',
+                kind: 'scalar',
+                type: 'string',
+                mediaType: 'text/csv',
+                minOccurs: 1,
+            },
+        };
+
+        expect(
+            validateOgcInputs({
+                schema: schemaRoot(
+                    {
+                        data: {
+                            type: 'string',
+                            contentMediaType: 'text/csv',
+                        },
+                    },
+                    ['data'],
+                ),
+                fields,
+                inputs: {
+                    data: {
+                        href: 'https://example.test/data.csv',
+                        type: 'text/csv',
+                    },
+                },
+                translate: t,
+            }),
+        ).toEqual({});
+    });
+
+    test('rejects a reference nested in an object', () => {
+        const { schema, fields } = echoFileValidationData();
+
+        expect(
+            validateOgcInputs({
+                schema,
+                fields,
+                inputs: {
+                    set_of_shapeFile: {
+                        shp: { href: 'https://example.test/roads.shp' },
+                        shx: { value: 'c2h4' },
+                        dbf: { value: 'ZGJm' },
+                    },
+                },
+                translate: t,
+            }),
+        ).toEqual({
+            'inputs.set_of_shapeFile.value.shp': 'Inserisci un valore valido.',
+        });
+    });
+
+    test('requires nested file inputs whose content or reference is blank', () => {
+        const { schema, fields } = echoFileValidationData();
+
+        expect(
+            validateOgcInputs({
+                schema,
+                fields,
+                inputs: {
+                    set_of_shapeFile: {
+                        shp: { href: '', type: 'application/vnd.shp' },
+                        shx: { value: '', mediaType: 'application/vnd.shx' },
+                    },
+                },
+                translate: t,
+            }),
+        ).toEqual({
+            'inputs.set_of_shapeFile.value.shp': 'Compila questo campo.',
+            'inputs.set_of_shapeFile.value.shx': 'Compila questo campo.',
+            'inputs.set_of_shapeFile.value.dbf': 'Compila questo campo.',
+        });
+    });
+
+    test('reports file content that does not match the service schema at the file input path', () => {
+        const { schema, fields } = echoFileValidationData();
+
+        expect(
+            validateOgcInputs({
+                schema,
+                fields,
+                inputs: { zipFile: { value: 42, encoding: 'base64' } },
+                translate: t,
+            }),
+        ).toEqual({ 'inputs.zipFile': 'Inserisci un valore valido.' });
+    });
+
     test.each(['conduit', 'pybox', 'solwcad'])(
         'compiles the refreshed %s service schema and accepts its example',
         (processId) => {
@@ -403,6 +530,77 @@ function processFixture(processId: string): ProcessFixture {
     return JSON.parse(
         readFileSync(`tests/Fixtures/Ogc/process-${processId}.json`, 'utf8'),
     ) as ProcessFixture;
+}
+
+function echoFileValidationData(): {
+    schema: Record<string, unknown>;
+    fields: Record<string, OgcNormalizedField>;
+} {
+    const process = processFixture('echo-file');
+    const fileField = (
+        name: string,
+        schema: Record<string, unknown>,
+    ): OgcNormalizedField => ({
+        name,
+        title: name,
+        kind: 'scalar',
+        type: 'string',
+        mediaType: String(schema.contentMediaType),
+        contentEncoding: String(schema.contentEncoding),
+    });
+    const shapefile = process.inputs.set_of_shapeFile.schema as {
+        required: string[];
+        properties: Record<string, Record<string, unknown>>;
+    };
+
+    return {
+        schema: schemaRoot(
+            Object.fromEntries(
+                Object.entries(process.inputs).map(([name, input]) => [
+                    name,
+                    input.schema,
+                ]),
+            ),
+            [],
+        ),
+        fields: {
+            zipFile: fileField('zipFile', process.inputs.zipFile.schema),
+            set_of_shapeFile: {
+                name: 'set_of_shapeFile',
+                title: 'set_of_shapeFile',
+                kind: 'object',
+                fields: Object.fromEntries(
+                    Object.entries(shapefile.properties).map(
+                        ([name, schema]) => [
+                            name,
+                            {
+                                ...fileField(name, schema),
+                                required: shapefile.required.includes(name),
+                            },
+                        ],
+                    ),
+                ),
+            },
+            geoTiffFile: fileField(
+                'geoTiffFile',
+                process.inputs.geoTiffFile.schema,
+            ),
+        },
+    };
+}
+
+function uploadedFormValue(
+    fileName: string,
+    mediaType: string,
+): Record<string, unknown> {
+    return {
+        value: 'UEsDBA==',
+        mediaType,
+        encoding: 'base64',
+        __inputFileName: fileName,
+        __inputFileContent: 'UEsDBA==',
+        __inputFileEncoding: 'base64',
+    };
 }
 
 function validationDataFor(process: ProcessFixture): {

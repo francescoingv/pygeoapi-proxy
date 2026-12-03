@@ -2,6 +2,8 @@
 
 namespace App\Services\Ogc;
 
+use App\Support\Ogc\DataInputValue;
+
 class ProcessInputValidator
 {
     /**
@@ -45,8 +47,26 @@ class ProcessInputValidator
      * @param  array<string, mixed>  $field
      * @param  array<string, string>  $errors
      */
-    private function validateField(array $field, mixed $value, string $path, array &$errors): void
+    private function validateField(array $field, mixed $value, string $path, array &$errors, bool $nested = false): void
     {
+        if (DataInputValue::appliesTo($field)) {
+            if (DataInputValue::isLink($value)) {
+                if ($nested) {
+                    $errors[$path] = __('This input must be uploaded or entered inline.');
+
+                    return;
+                }
+
+                $this->validateLink($value['href'], $path, $errors);
+
+                return;
+            }
+
+            if (DataInputValue::isQualifiedValue($value)) {
+                $value = $value['value'];
+            }
+        }
+
         $kind = $field['kind'] ?? 'scalar';
 
         match ($kind) {
@@ -57,6 +77,25 @@ class ProcessInputValidator
             'enum' => $this->validateEnum($field, $value, $path, $errors),
             default => $this->validateScalar($field, $value, $path, $errors),
         };
+    }
+
+    /**
+     * Linked content is fetched by the remote service, so only the address can be checked.
+     * OGC links describe a whole input, so a link nested in a structured value is rejected by the caller.
+     *
+     * @param  array<string, string>  $errors
+     */
+    private function validateLink(mixed $href, string $path, array &$errors): void
+    {
+        if (DataInputValue::isBlankScalar($href)) {
+            $errors[$path] = __('This input is required.');
+
+            return;
+        }
+
+        if (! is_string($href)) {
+            $errors[$path] = __('This input must be a string.');
+        }
     }
 
     /**
@@ -119,7 +158,7 @@ class ProcessInputValidator
                 continue;
             }
 
-            $this->validateField($childField, $value[$childName], $childPath, $errors);
+            $this->validateField($childField, $value[$childName], $childPath, $errors, nested: true);
         }
     }
 

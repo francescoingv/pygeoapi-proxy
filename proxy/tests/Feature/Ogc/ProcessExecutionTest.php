@@ -14,6 +14,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 
 afterEach(function () {
     Carbon::setTestNow();
@@ -295,6 +296,83 @@ test('starting a process omits a cleared optional nested input before validation
             $job->payload['inputs']['searching_mode']['value'],
         ),
     );
+    Http::assertNothingSent();
+});
+
+test('starting a process forwards file inputs with nested file content unwrapped and omits blank ones', function () {
+    Storage::fake('local');
+    Bus::fake();
+    Http::preventStrayRequests();
+
+    $user = User::factory()->create();
+    app(OgcProcessCache::class)->putProcess('echo_file', ogcFixture('process-echo-file'));
+    $zip = [
+        'value' => base64_encode('zip bytes'),
+        'mediaType' => 'application/zip',
+        'encoding' => 'base64',
+    ];
+    $shp = base64_encode('shp bytes');
+    $shx = base64_encode('shx bytes');
+    $dbf = base64_encode('dbf bytes');
+
+    $response = $this->actingAs($user)->post(route('processes.jobs.store', 'echo_file'), [
+        'inputs' => [
+            'zipFile' => $zip,
+            'set_of_shapeFile' => ['value' => [
+                'shp' => ['value' => $shp, 'mediaType' => 'application/vnd.shp', 'encoding' => 'base64'],
+                'shx' => ['value' => $shx, 'mediaType' => 'application/vnd.shx', 'encoding' => 'base64'],
+                'dbf' => ['value' => $dbf, 'mediaType' => 'application/vnd.dbf', 'encoding' => 'base64'],
+            ]],
+            'geoTiffFile' => ['href' => '', 'type' => 'image/tiff; application=geotiff'],
+        ],
+        'inputFiles' => [
+            ['path' => ['zipFile'], 'name' => 'test_in.zip', 'content' => $zip['value'], 'encoding' => 'base64'],
+            ['path' => ['set_of_shapeFile', 'value', 'shp'], 'name' => 'roads.shp', 'content' => $shp, 'encoding' => 'base64'],
+            ['path' => ['set_of_shapeFile', 'value', 'shx'], 'name' => 'roads.shx', 'content' => $shx, 'encoding' => 'base64'],
+            ['path' => ['set_of_shapeFile', 'value', 'dbf'], 'name' => 'roads.dbf', 'content' => $dbf, 'encoding' => 'base64'],
+        ],
+        'outputs' => [],
+    ]);
+
+    $execution = ProcessExecution::query()->sole();
+    $expectedInputs = [
+        'zipFile' => $zip,
+        'set_of_shapeFile' => ['value' => ['shp' => $shp, 'shx' => $shx, 'dbf' => $dbf]],
+    ];
+
+    $response->assertRedirect(route('jobs.show', $execution));
+
+    expect($execution->request_payload['inputs'])->toBe($expectedInputs);
+    expect(collect($execution->input_snapshot['files'])->map(fn (array $file): array => [$file['path'], $file['name']])->all())
+        ->toBe([
+            [['zipFile'], 'test_in.zip'],
+            [['set_of_shapeFile', 'value', 'shp'], 'roads.shp'],
+            [['set_of_shapeFile', 'value', 'shx'], 'roads.shx'],
+            [['set_of_shapeFile', 'value', 'dbf'], 'roads.dbf'],
+        ]);
+
+    Bus::assertDispatched(
+        SubmitProcessExecutionJob::class,
+        fn (SubmitProcessExecutionJob $job): bool => $job->payload['inputs'] === $expectedInputs,
+    );
+    Http::assertNothingSent();
+});
+
+test('starting a process rejects file content that is not a string before queueing', function () {
+    Bus::fake();
+    Http::preventStrayRequests();
+
+    $user = User::factory()->create();
+    app(OgcProcessCache::class)->putProcess('echo_file', ogcFixture('process-echo-file'));
+
+    $this->actingAs($user)
+        ->post(route('processes.jobs.store', 'echo_file'), [
+            'inputs' => ['zipFile' => ['value' => 42, 'encoding' => 'base64']],
+        ])
+        ->assertInvalid(['inputs.zipFile' => 'This input must be a string.']);
+
+    expect(ProcessExecution::query()->count())->toBe(0);
+    Bus::assertNotDispatched(SubmitProcessExecutionJob::class);
     Http::assertNothingSent();
 });
 

@@ -26,6 +26,7 @@ import {
 import { htmlPatternForInput } from '@/lib/html-pattern';
 import {
     fieldDisplayLabel,
+    isDataInputField,
     isRequiredField,
     optionDisplayLabel,
 } from '@/lib/ogc-fields';
@@ -137,7 +138,7 @@ export default function SchemaFieldRenderer({
         );
     }
 
-    if (isComplexInput(field)) {
+    if (isDataInputField(field)) {
         return (
             <DataInputField
                 field={field}
@@ -146,6 +147,7 @@ export default function SchemaFieldRenderer({
                 path={path}
                 validation={validation}
                 readOnly={readOnly}
+                allowReference={topLevel}
             />
         );
     }
@@ -300,14 +302,6 @@ function enumValueFromString(
 ): unknown {
     return (
         field.options?.find((option) => String(option) === selected) ?? selected
-    );
-}
-
-function isComplexInput(field: OgcNormalizedField): boolean {
-    return Boolean(
-        field.mediaType ||
-        field.contentEncoding === 'binary' ||
-        field.references?.length,
     );
 }
 

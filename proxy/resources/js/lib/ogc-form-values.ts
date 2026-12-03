@@ -1,4 +1,4 @@
-import { isRequiredField } from '@/lib/ogc-fields';
+import { isDataInputField, isRequiredField } from '@/lib/ogc-fields';
 import type { OgcNormalizedField } from '@/types';
 
 export type OneOfValue = {
@@ -256,6 +256,34 @@ export function pruneOptionalInputValues(
     return pruned;
 }
 
+export function isDataInputLink(
+    value: unknown,
+): value is Record<string, unknown> & { href: unknown } {
+    return (
+        isRecord(value) && Object.prototype.hasOwnProperty.call(value, 'href')
+    );
+}
+
+export function isQualifiedDataInputValue(
+    value: unknown,
+): value is Record<string, unknown> & { value: unknown } {
+    return (
+        isRecord(value) && Object.prototype.hasOwnProperty.call(value, 'value')
+    );
+}
+
+export function isBlankDataInputValue(value: unknown): boolean {
+    if (isDataInputLink(value)) {
+        return isBlankScalar(value.href);
+    }
+
+    if (isQualifiedDataInputValue(value)) {
+        return isBlankScalar(value.value);
+    }
+
+    return false;
+}
+
 export function isOneOfValue(value: unknown): value is OneOfValue {
     return (
         isRecord(value) &&
@@ -385,7 +413,10 @@ function pruneFieldValue(
 ): PrunedFieldValue {
     const required = isRequiredField(field);
 
-    if (isBlankScalar(value)) {
+    if (
+        isBlankScalar(value) ||
+        (isDataInputField(field) && isBlankDataInputValue(value))
+    ) {
         return required ? { included: true, value } : { included: false };
     }
 

@@ -82,3 +82,39 @@ test('it keeps undeclared inputs and required blank table cells for validation',
         'unexpected' => null,
     ]);
 });
+
+test('it omits optional file inputs whose content or reference is blank', function () {
+    $file = [
+        'kind' => 'scalar',
+        'type' => 'string',
+        'mediaType' => 'application/zip',
+        'contentEncoding' => 'binary',
+    ];
+    $fields = [
+        'uploaded' => $file,
+        'referenced' => $file,
+        'required_upload' => [...$file, 'minOccurs' => 1],
+        'parts' => [
+            'kind' => 'object',
+            'fields' => [
+                'shp' => [...$file, 'required' => true],
+                'prj' => $file,
+            ],
+        ],
+    ];
+
+    expect(app(ProcessInputValueNormalizer::class)->normalize($fields, [
+        'uploaded' => ['value' => null, 'mediaType' => 'application/zip', 'encoding' => 'base64'],
+        'referenced' => ['href' => '  ', 'type' => 'application/zip'],
+        'required_upload' => ['value' => null, 'encoding' => 'base64'],
+        'parts' => ['value' => [
+            'shp' => ['href' => null],
+            'prj' => ['value' => ''],
+        ]],
+    ]))->toBe([
+        'required_upload' => ['value' => null, 'encoding' => 'base64'],
+        'parts' => ['value' => [
+            'shp' => ['href' => null],
+        ]],
+    ]);
+});

@@ -43,6 +43,7 @@ export default function DataInputField({
     path,
     validation,
     readOnly = false,
+    allowReference = true,
 }: {
     field: OgcNormalizedField;
     value: unknown;
@@ -50,10 +51,12 @@ export default function DataInputField({
     path: string;
     validation: OgcFieldValidationController;
     readOnly?: boolean;
+    /** OGC links describe a whole input, so nested data inputs offer no URL mode. */
+    allowReference?: boolean;
 }) {
     const { t } = useTranslation();
     const [mode, setMode] = useState<InputMode>(() =>
-        initialMode(value, field),
+        initialMode(value, field, allowReference),
     );
     const selectedReference = isHrefValue(value) ? value.href : '';
     const error = fieldError(validation.errors, path);
@@ -172,7 +175,9 @@ export default function DataInputField({
                     <ToggleGroupItem value="inline">
                         {t('ogc.inline')}
                     </ToggleGroupItem>
-                    <ToggleGroupItem value="reference">URL</ToggleGroupItem>
+                    {allowReference ? (
+                        <ToggleGroupItem value="reference">URL</ToggleGroupItem>
+                    ) : null}
                     <ToggleGroupItem value="upload">
                         {t('ogc.upload')}
                     </ToggleGroupItem>
@@ -365,7 +370,15 @@ export default function DataInputField({
     );
 }
 
-function initialMode(value: unknown, field: OgcNormalizedField): InputMode {
+function initialMode(
+    value: unknown,
+    field: OgcNormalizedField,
+    allowReference: boolean,
+): InputMode {
+    if (!allowReference) {
+        return 'inline';
+    }
+
     if (isHrefValue(value)) {
         return 'reference';
     }

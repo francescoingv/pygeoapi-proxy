@@ -127,6 +127,7 @@
     "This input must be greater than the minimum value.": "Questo input deve essere maggiore del valore minimo.",
     "This input must be less than the maximum value.": "Questo input deve essere minore del valore massimo.",
     "This input must be one of the available options.": "Questo input deve essere una delle opzioni disponibili.",
+    "This input must be uploaded or entered inline.": "Questo input deve essere caricato o inserito inline.",
     "This output format is not available.": "Questo formato di output non è disponibile.",
     "This process does not provide any outputs.": "Il processo non fornisce alcun output.",
     "This process does not support returning output values.": "Il processo non supporta la restituzione dei valori degli output.",

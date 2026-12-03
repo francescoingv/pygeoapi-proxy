@@ -97,6 +97,53 @@ test('uploaded filenames are kept separate from the processing payload including
     });
 });
 
+test('optional file inputs with a blank content or reference are not submitted', () => {
+    const fileField = (name: string): OgcNormalizedField => ({
+        name,
+        title: name,
+        kind: 'scalar',
+        type: 'string',
+        mediaType: 'application/zip',
+        contentEncoding: 'binary',
+    });
+    const fields: Record<string, OgcNormalizedField> = {
+        uploaded: fileField('uploaded'),
+        referenced: fileField('referenced'),
+        typed: fileField('typed'),
+    };
+
+    expect(
+        formValues.prepareInputSubmission(fields, {
+            uploaded: {
+                value: 'UEsDBA==',
+                mediaType: 'application/zip',
+                encoding: 'base64',
+                __inputFileName: 'test_in.zip',
+                __inputFileContent: 'UEsDBA==',
+                __inputFileEncoding: 'base64',
+            },
+            referenced: { href: ' ', type: 'application/zip' },
+            typed: { value: '', mediaType: 'application/zip' },
+        }),
+    ).toEqual({
+        inputs: {
+            uploaded: {
+                value: 'UEsDBA==',
+                mediaType: 'application/zip',
+                encoding: 'base64',
+            },
+        },
+        inputFiles: [
+            {
+                path: ['uploaded'],
+                name: 'test_in.zip',
+                content: 'UEsDBA==',
+                encoding: 'base64',
+            },
+        ],
+    });
+});
+
 const singletonVariant: OgcNormalizedField = {
     name: 'swinput.data',
     title: 'Desired computation',

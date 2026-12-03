@@ -1,6 +1,7 @@
 <?php
 
 use App\Services\Ogc\ProcessInputPayloadBuilder;
+use App\Services\Ogc\ProcessSchemaNormalizer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -56,4 +57,54 @@ test('it preserves non one of OGC input representations', function () {
 
     expect(app(ProcessInputPayloadBuilder::class)->build($fields, $inputs))
         ->toBe($inputs);
+});
+
+test('it keeps the qualified value of a file input and sends file content nested in an object as the encoded string', function () {
+    $fields = app(ProcessSchemaNormalizer::class)->normalize(ogcFixture('process-echo-file'))['fields'];
+    $zip = ['value' => 'UEsDBA==', 'mediaType' => 'application/zip', 'encoding' => 'base64'];
+
+    expect(app(ProcessInputPayloadBuilder::class)->build($fields, [
+        'zipFile' => $zip,
+        'set_of_shapeFile' => ['value' => [
+            'shp' => ['value' => 'c2hw', 'mediaType' => 'application/vnd.shp', 'encoding' => 'base64'],
+            'shx' => ['value' => 'c2h4', 'mediaType' => 'application/vnd.shx'],
+            'dbf' => ['value' => 'ZGJm', 'mediaType' => 'application/vnd.dbf', 'encoding' => 'base64'],
+        ]],
+    ]))->toBe([
+        'zipFile' => $zip,
+        'set_of_shapeFile' => ['value' => [
+            'shp' => 'c2hw',
+            'shx' => 'c2h4',
+            'dbf' => 'ZGJm',
+        ]],
+    ]);
+});
+
+test('it sends file content nested in one of variants and object rows as the encoded string', function () {
+    $file = ['kind' => 'scalar', 'type' => 'string', 'contentEncoding' => 'binary'];
+    $fields = [
+        'source' => [
+            'kind' => 'oneOf',
+            'variants' => [
+                ['id' => '0', 'fields' => ['text' => ['kind' => 'scalar', 'type' => 'string']]],
+                ['id' => '1', 'fields' => ['raster' => $file]],
+            ],
+        ],
+        'layers' => [
+            'kind' => 'array_object',
+            'fields' => ['name' => ['kind' => 'scalar', 'type' => 'string'], 'data' => $file],
+        ],
+    ];
+
+    expect(app(ProcessInputPayloadBuilder::class)->build($fields, [
+        'source' => ['variant' => '1', 'value' => ['raster' => ['value' => 'SUkqAA==', 'encoding' => 'base64']]],
+        'layers' => [
+            ['name' => 'first', 'data' => ['value' => 'Zmlyc3Q=', 'encoding' => 'base64']],
+        ],
+    ]))->toBe([
+        'source' => ['value' => ['raster' => 'SUkqAA==']],
+        'layers' => [
+            ['name' => 'first', 'data' => 'Zmlyc3Q='],
+        ],
+    ]);
 });

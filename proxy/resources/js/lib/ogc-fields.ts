@@ -14,6 +14,34 @@ export function isRequiredField(
     return field.required === true || Number(field.minOccurs) > 0;
 }
 
+const structuredFieldKinds: ReadonlyArray<OgcNormalizedField['kind']> = [
+    'object',
+    'oneOf',
+    'array_object',
+    'array_table',
+];
+
+/**
+ * Inputs collected as inline content, an upload or a URL. Their form value is an
+ * OGC qualified value or link, while the service schema describes the content.
+ */
+export function isDataInputField(
+    field: Pick<
+        OgcNormalizedField,
+        'kind' | 'mediaType' | 'contentEncoding' | 'references'
+    >,
+): boolean {
+    if (structuredFieldKinds.includes(field.kind)) {
+        return false;
+    }
+
+    return Boolean(
+        field.mediaType ||
+        field.contentEncoding === 'binary' ||
+        field.references?.length,
+    );
+}
+
 export function optionDisplayLabel(option: string | number | boolean): string {
     return String(option);
 }

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { ContentTransition } from '@/components/content-transition';
 import {
     OgcFieldError,
+    OgcFieldWarning,
     OgcValidationControl,
     ogcValidationControlClassName,
     ogcValidationDataState,
@@ -25,7 +26,10 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useTranslation } from '@/hooks/use-translation';
 import { runUiTransition } from '@/lib/motion';
 import {
+    expectedFileExtensions,
     fieldDisplayLabel,
+    fileInputAccept,
+    hasExpectedFileExtension,
     isRequiredField,
     referenceDisplayLabel,
 } from '@/lib/ogc-fields';
@@ -61,6 +65,18 @@ export default function DataInputField({
     const selectedReference = isHrefValue(value) ? value.href : '';
     const error = fieldError(validation.errors, path);
     const errorId = errorIdForPath(path);
+    const uploadedFileName = uploadedInputFileName(value);
+    const fileWarning =
+        uploadedFileName !== null &&
+        !hasExpectedFileExtension(uploadedFileName, field.mediaType)
+            ? t('ogc.unexpectedFileExtension', {
+                  file: uploadedFileName,
+                  extensions: expectedFileExtensions(field.mediaType).join(
+                      ', ',
+                  ),
+              })
+            : undefined;
+    const fileWarningId = `${errorId}-file-type`;
     const state = validation.stateFor(path, error);
 
     if (readOnly) {
@@ -351,9 +367,14 @@ export default function DataInputField({
                                         state === 'invalid' ? true : undefined
                                     }
                                     aria-describedby={
-                                        error ? errorId : undefined
+                                        [
+                                            error ? errorId : null,
+                                            fileWarning ? fileWarningId : null,
+                                        ]
+                                            .filter(Boolean)
+                                            .join(' ') || undefined
                                     }
-                                    accept={field.mediaType ?? undefined}
+                                    accept={fileInputAccept(field.mediaType)}
                                     onChange={(event) =>
                                         readFile(
                                             event.target.files?.item(0) ?? null,
@@ -361,6 +382,10 @@ export default function DataInputField({
                                     }
                                 />
                             </OgcValidationControl>
+                            <OgcFieldWarning
+                                id={fileWarningId}
+                                message={fileWarning}
+                            />
                         </Field>
                     ) : null}
                 </FieldGroup>
@@ -439,6 +464,15 @@ function isBinaryInput(field: OgcNormalizedField, file: File): boolean {
             !file.type.startsWith('text/'),
         )
     );
+}
+
+function uploadedInputFileName(value: unknown): string | null {
+    return typeof value === 'object' &&
+        value !== null &&
+        '__inputFileName' in value &&
+        typeof value.__inputFileName === 'string'
+        ? value.__inputFileName
+        : null;
 }
 
 function isHrefValue(value: unknown): value is { href: string; type?: string } {

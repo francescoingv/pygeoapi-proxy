@@ -64,7 +64,7 @@ container configuration. Floating image tags are identified explicitly.
 
 | Area | Technologies and current versions |
 | --- | --- |
-| Runtime | PHP `8.5`; bundled Nginx |
+| Runtime | PHP `8.5.13` with Nginx `1.30.7` |
 | Backend | Laravel `13.32.0`; Inertia Laravel `3.3.4` |
 | Authentication | Fortify `1.39.0`; Socialite `5.31.0`; Google provider `4.1.0`; custom ORCID OAuth and email OTP; Laravel Passkeys JS `0.2.0` |
 | Async and realtime | Horizon `5.49.0`; Reverb `1.11.1`; Echo and Echo React `2.5.0`; Pusher JS `8.6.0`; Redis `alpine` (floating tag) |
@@ -75,7 +75,7 @@ container configuration. Floating image tags are identified explicitly.
 | Maps and charts | MapLibre GL `5.24.0`; Chart.js `4.5.1`; GeoServer `3.0.1` |
 | OGC processing | Remote pygeoapi / OGC API - Processes; endpoint configured with `OGC_PROCESSES_BASE_URL`; upstream version managed externally |
 | Persistence | MariaDB `latest`; Redis `alpine` (floating tags) |
-| Build | Vite `8.3.0`; Inertia Vite `3.7.1`; React Compiler `1.0.0`; Bun `1.4.2` in development/staging images and CI; Node `latest` in development/staging images |
+| Build | Vite `8.3.0`; Inertia Vite `3.7.1`; React Compiler `1.0.0`; Bun `1.4.5` in development/staging images and CI; Node `latest` in development/staging images |
 | Containers and CI | Docker Compose; GitLab CI; Docker CLI `29`; Composer `2`; Alpine `3.24` deploy image |
 | Development only | Vite dev server; phpMyAdmin `latest`; Mailpit `latest` |
 

@@ -805,6 +805,8 @@ const it = {
         sync: 'Sincrono',
         transmissionReference: 'Riferimento',
         transmissionValue: 'Valore',
+        unexpectedFileExtension:
+            '{file} non ha l’estensione attesa ({extensions}). Puoi inviarlo comunque, ma controlla di aver scelto il file giusto.',
         upload: 'Carica',
         validationAdditionalProperty: 'Questa proprietà non è consentita.',
         validationExclusiveMaximum: 'Il valore deve essere minore di {value}.',
@@ -1704,6 +1706,8 @@ const en = {
         sync: 'Sync',
         transmissionReference: 'Reference',
         transmissionValue: 'Value',
+        unexpectedFileExtension:
+            '{file} does not have the expected extension ({extensions}). You can still submit it, but check that you chose the right file.',
         upload: 'Upload',
         validationAdditionalProperty: 'This property is not allowed.',
         validationExclusiveMaximum: 'The value must be less than {value}.',

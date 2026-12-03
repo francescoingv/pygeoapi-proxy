@@ -2,8 +2,15 @@ import type { ErrorObject, ValidateFunction } from 'ajv';
 import Ajv2020 from 'ajv/dist/2020';
 
 import type { TranslationKey, TranslationValues } from '@/lib/i18n/translation';
+import { isDataInputField } from '@/lib/ogc-fields';
 import type { OgcFormErrors } from '@/lib/ogc-form-errors';
-import { isOneOfValue, pruneOptionalInputValues } from '@/lib/ogc-form-values';
+import {
+    isBlankDataInputValue,
+    isDataInputLink,
+    isOneOfValue,
+    isQualifiedDataInputValue,
+    pruneOptionalInputValues,
+} from '@/lib/ogc-form-values';
 import { ogcPatternValidationMessage } from '@/lib/ogc-pattern-validation';
 import type { OgcNormalizedField } from '@/types';
 
@@ -61,13 +68,24 @@ export function validateOgcInputs({
         prunedInputs,
     );
     const validate = validatorFor(schema, activeSchema, cacheKey);
-    const validationInputs = inputsForValidation(fields, prunedInputs);
+    const linkPointers = new Set<string>();
+    const validationInputs = inputsForValidation(
+        fields,
+        prunedInputs,
+        linkPointers,
+    );
 
     if (validate(validationInputs)) {
         return {};
     }
 
-    return errorsForForm(validate.errors ?? [], fields, translate);
+    return errorsForForm(
+        (validate.errors ?? []).filter(
+            (error) => !isRequiredErrorForLink(error, linkPointers),
+        ),
+        fields,
+        translate,
+    );
 }
 
 function validatorFor(
@@ -151,18 +169,139 @@ function schemaForSelectedVariants(
     };
 }
 
+const omittedValue = Symbol('omitted validation value');
+
+/**
+ * Builds the document the service schema describes. Data inputs are validated by
+ * their content: qualified values are unwrapped, and a top-level link, whose content
+ * only the service can fetch, is left out while its pointer is recorded in
+ * `linkPointers`. OGC links describe a whole input, so a nested link stays in place
+ * and fails the content schema.
+ */
 function inputsForValidation(
     fields: Record<string, OgcNormalizedField>,
     inputs: Record<string, unknown>,
+    linkPointers: Set<string>,
 ): Record<string, unknown> {
     return Object.fromEntries(
-        Object.entries(inputs).map(([name, value]) => [
-            name,
-            fields[name]?.kind === 'oneOf' && isOneOfValue(value)
-                ? value.value
-                : value,
-        ]),
+        Object.entries(inputs).flatMap(([name, value]) => {
+            const field = fields[name];
+            const validationValue =
+                field?.kind === 'oneOf' && isOneOfValue(value)
+                    ? propertiesForValidation(
+                          field.variants?.find(
+                              (variant) => variant.id === value.variant,
+                          )?.fields ?? {},
+                          value.value,
+                          [name],
+                          linkPointers,
+                      )
+                    : valueForValidation(field, value, [name], linkPointers);
+
+            return validationValue === omittedValue
+                ? []
+                : [[name, validationValue]];
+        }),
     );
+}
+
+function propertiesForValidation(
+    fields: Record<string, OgcNormalizedField>,
+    values: Record<string, unknown>,
+    path: string[],
+    linkPointers: Set<string>,
+): Record<string, unknown> {
+    return Object.fromEntries(
+        Object.entries(values).flatMap(([name, value]) => {
+            const validationValue = valueForValidation(
+                fields[name],
+                value,
+                [...path, name],
+                linkPointers,
+            );
+
+            return validationValue === omittedValue
+                ? []
+                : [[name, validationValue]];
+        }),
+    );
+}
+
+function valueForValidation(
+    field: OgcNormalizedField | undefined,
+    value: unknown,
+    path: string[],
+    linkPointers: Set<string>,
+): unknown {
+    if (!field) {
+        return value;
+    }
+
+    if (field.kind === 'object' && isRecord(value)) {
+        return propertiesForValidation(
+            field.fields ?? {},
+            value,
+            path,
+            linkPointers,
+        );
+    }
+
+    if (field.kind === 'array_object' && Array.isArray(value)) {
+        return value.map((item, index) =>
+            isRecord(item)
+                ? propertiesForValidation(
+                      field.fields ?? {},
+                      item,
+                      [...path, String(index)],
+                      linkPointers,
+                  )
+                : item,
+        );
+    }
+
+    if (!isDataInputField(field)) {
+        return value;
+    }
+
+    if (isBlankDataInputValue(value)) {
+        return omittedValue;
+    }
+
+    if (isDataInputLink(value) && path.length === 1) {
+        linkPointers.add(jsonPointer(path));
+
+        return omittedValue;
+    }
+
+    return isQualifiedDataInputValue(value) ? value.value : value;
+}
+
+function isRequiredErrorForLink(
+    error: ErrorObject,
+    linkPointers: ReadonlySet<string>,
+): boolean {
+    if (error.keyword !== 'required') {
+        return false;
+    }
+
+    const missingProperty = stringParameter(error.params, 'missingProperty');
+
+    return (
+        missingProperty !== null &&
+        linkPointers.has(
+            `${error.instancePath}/${encodeJsonPointerSegment(missingProperty)}`,
+        )
+    );
+}
+
+function jsonPointer(path: string[]): string {
+    return path
+        .map((segment) => `/${encodeJsonPointerSegment(segment)}`)
+        .join('');
+}
+
+function encodeJsonPointerSegment(segment: string): string {
+    return segment.replaceAll('~', '~0').replaceAll('/', '~1');
 }
 
 function errorsForForm(

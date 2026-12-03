@@ -6,41 +6,51 @@ import { join } from 'node:path';
 import { describe, expect, test } from 'bun:test';
 import { optimizeDeps, resolveConfig } from 'vite';
 
+/**
+ * Real dependency pre-bundling takes several seconds on CI runners and grows with
+ * the dependencies, so the default 5 s test timeout is not enough.
+ */
+const preBundleTimeoutMs = 30_000;
+
 describe('Vite result preview chunking', () => {
-    test('pre-bundles lazy result viewers before completed results are displayed', async () => {
-        const cacheDir = await mkdtemp(join(tmpdir(), 'job-preview-vite-'));
-        const previousEnvCheck = process.env.LARAVEL_BYPASS_ENV_CHECK;
+    test(
+        'pre-bundles lazy result viewers before completed results are displayed',
+        async () => {
+            const cacheDir = await mkdtemp(join(tmpdir(), 'job-preview-vite-'));
+            const previousEnvCheck = process.env.LARAVEL_BYPASS_ENV_CHECK;
 
-        try {
-            // Only pre-bundle dependencies; no HMR server is started by this test.
-            process.env.LARAVEL_BYPASS_ENV_CHECK = '1';
+            try {
+                // Only pre-bundle dependencies; no HMR server is started by this test.
+                process.env.LARAVEL_BYPASS_ENV_CHECK = '1';
 
-            const config = await resolveConfig(
-                { cacheDir, logLevel: 'silent' },
-                'serve',
-            );
+                const config = await resolveConfig(
+                    { cacheDir, logLevel: 'silent' },
+                    'serve',
+                );
 
-            const metadata = await optimizeDeps(config, true);
+                const metadata = await optimizeDeps(config, true);
 
-            expect(Object.keys(metadata.optimized)).toEqual(
-                expect.arrayContaining([
-                    'chart.js',
-                    'chartjs-plugin-zoom',
-                    'maplibre-gl',
-                    '@uiw/react-json-view',
-                    '@uiw/react-json-view/nord',
-                ]),
-            );
-        } finally {
-            if (previousEnvCheck === undefined) {
-                delete process.env.LARAVEL_BYPASS_ENV_CHECK;
-            } else {
-                process.env.LARAVEL_BYPASS_ENV_CHECK = previousEnvCheck;
+                expect(Object.keys(metadata.optimized)).toEqual(
+                    expect.arrayContaining([
+                        'chart.js',
+                        'chartjs-plugin-zoom',
+                        'maplibre-gl',
+                        '@uiw/react-json-view',
+                        '@uiw/react-json-view/nord',
+                    ]),
+                );
+            } finally {
+                if (previousEnvCheck === undefined) {
+                    delete process.env.LARAVEL_BYPASS_ENV_CHECK;
+                } else {
+                    process.env.LARAVEL_BYPASS_ENV_CHECK = previousEnvCheck;
+                }
+
+                await rm(cacheDir, { recursive: true, force: true });
             }
-
-            await rm(cacheDir, { recursive: true, force: true });
-        }
-    });
+        },
+        preBundleTimeoutMs,
+    );
 
     test('loads the MapLibre renderer only for GeoTIFF results', () => {
         const source = readFileSync(

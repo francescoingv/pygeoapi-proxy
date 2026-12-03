@@ -2,6 +2,8 @@
 
 namespace App\Services\Ogc;
 
+use App\Support\Ogc\DataInputValue;
+
 class ProcessInputValueNormalizer
 {
     /**
@@ -40,7 +42,10 @@ class ProcessInputValueNormalizer
     {
         $required = $this->isRequired($field);
 
-        if ($this->isBlankScalar($value)) {
+        if (
+            $this->isBlankScalar($value)
+            || (DataInputValue::appliesTo($field) && DataInputValue::isBlank($value))
+        ) {
             return $required ? [true, $value] : [false, null];
         }
 

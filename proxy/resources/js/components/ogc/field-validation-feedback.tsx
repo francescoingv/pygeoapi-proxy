@@ -1,4 +1,8 @@
-import { CircleAlertIcon, CircleCheckIcon } from 'lucide-react';
+import {
+    CircleAlertIcon,
+    CircleCheckIcon,
+    TriangleAlertIcon,
+} from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { FieldError } from '@/components/ui/field';
@@ -33,6 +37,33 @@ export function OgcFieldError({
             <CircleAlertIcon aria-hidden="true" />
             <span className="min-w-0 break-words">{message}</span>
         </FieldError>
+    );
+}
+
+/**
+ * A hint that does not block submission, such as a file that may not be the expected one.
+ */
+export function OgcFieldWarning({
+    id,
+    message,
+}: {
+    id?: string;
+    message?: string;
+}) {
+    if (!message) {
+        return null;
+    }
+
+    return (
+        <p
+            id={id}
+            role="status"
+            data-slot="field-warning"
+            className="flex items-start gap-2 rounded-md border border-warning-emphasis bg-warning/10 px-3 py-2 text-sm text-warning-emphasis shadow-xs [&>svg]:mt-0.5 [&>svg]:size-4 [&>svg]:shrink-0"
+        >
+            <TriangleAlertIcon aria-hidden="true" />
+            <span className="min-w-0 break-words">{message}</span>
+        </p>
     );
 }
 
